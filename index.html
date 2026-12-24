@@ -258,6 +258,8 @@ button{font:inherit}
   overflow-y:auto;padding: max(12px,env(safe-area-inset-top)) 0 max(12px,env(safe-area-inset-bottom));
   opacity:0;pointer-events:none
 }
+.copy,.letter-layer{scrollbar-width:none}
+.copy::-webkit-scrollbar,.letter-layer::-webkit-scrollbar{display:none}
 .letter-layer.active{opacity:1;pointer-events:auto}
 .letter-composition{
   display:flex;flex-direction:column;align-items:center;gap:20px;
