@@ -19,7 +19,7 @@ html,body{width:100%;min-height:100%;margin:0;overflow:hidden}
 body{background:var(--green-deep);color:var(--cream);font-family:Georgia,'Times New Roman',serif}
 button{font:inherit}
 .page{
-  position:relative;width:100vw;height:100dvh;min-height:420px;overflow:hidden;isolation:isolate;
+  position:relative;width:100vw;height:100vh;height:100dvh;min-height:min(420px,100vh);min-height:min(420px,100dvh);overflow:hidden;isolation:isolate;
   background:radial-gradient(ellipse at 50% 42%,rgba(40,117,83,.72) 0,rgba(8,47,36,.92) 46%,var(--green-deep) 100%);
 }
 .page:before{
@@ -254,13 +254,14 @@ button{font:inherit}
   100%{opacity:0;transform:translate(-50%,-50%) scale(1.45)}
 }
 .letter-layer{
-  position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;
+  position:absolute;inset:0;z-index:20;display:flex;align-items:flex-start;justify-content:center;
+  overflow-y:auto;padding: max(12px,env(safe-area-inset-top)) 0 max(12px,env(safe-area-inset-bottom));
   opacity:0;pointer-events:none
 }
 .letter-layer.active{opacity:1;pointer-events:auto}
 .letter-composition{
   display:flex;flex-direction:column;align-items:center;gap:20px;
-  opacity:0;transform:translateY(20px) scale(.96);
+  margin:auto;opacity:0;transform:translateY(20px) scale(.96);
   transition:opacity 1.2s var(--ease),transform 1.2s var(--ease)
 }
 .letter-layer.visible .letter-composition{opacity:1;transform:translateY(0) scale(1)}
@@ -340,6 +341,7 @@ button{font:inherit}
 .rule:before,.rule:after{content:'✦';position:absolute;top:50%;color:var(--gold);font-size:.55rem;transform:translateY(-50%)}
 .rule:before{left:-14px}.rule:after{right:-14px}
 .copy{
+  flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
   font-family:'Patrick Hand','Segoe Print','Bradley Hand',cursive;
   font-size:clamp(.78rem,1.7vw,.94rem);line-height:1.34;text-align:left
 }
@@ -455,7 +457,7 @@ button{font:inherit}
   .choice-actions{width:min(82vw,240px)}
   .ornament{transform:scale(.75)}
   .letter-card{width:min(88vw,350px);height:min(84dvh,620px);padding:20px 18px}
-  .copy{font-size:clamp(.72rem,3.4vw,.82rem);line-height:1.28}.copy p{margin:.38em 0}
+  .copy{font-size:clamp(.82rem,3.8vw,.98rem);line-height:1.35}.copy p{margin:.38em 0}
   .copy .greeting{margin-bottom:.55em}
   .letter-header h1{font-size:clamp(1.35rem,6vw,1.85rem)}
   .letter-header .stars{font-size:.65rem}.rule{margin-bottom:.65em}
@@ -485,7 +487,7 @@ button{font:inherit}
   .envelope{width:min(68vw,310px)}
   .choice-actions{height:50px}
   .letter-card{height:82dvh;padding:14px 18px}
-  .copy{font-size:.58rem;line-height:1.12}.copy p{margin:.22em 0}
+  .copy{font-size:.68rem;line-height:1.18}.copy p{margin:.24em 0}
   .letter-header h1{margin:.18em 0;font-size:1.2rem}.rule{margin-bottom:.38em}
   .bottom-ornament{min-height:17px;padding-top:.1em}
   .close-button{padding:8px 18px}
@@ -553,12 +555,12 @@ button{font:inherit}
   .farewell-copy h2,.farewell-copy p { position:relative; z-index:5; display:block; opacity:1!important; color:var(--cream); transform:none!important; animation:none!important; }
   html,body,.page,.page * { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
   img { -webkit-user-drag:none; user-drag:none; }
-  @media(max-width:600px){.letter-card{height:min(84dvh,620px)}.copy{font-size:clamp(.72rem,3.4vw,.82rem);line-height:1.28}.copy p{margin:.38em 0}}
+  @media(max-width:600px){.letter-card{height:min(84dvh,620px)}  .copy{font-size:clamp(.82rem,3.8vw,.98rem);line-height:1.35}.copy p{margin:.38em 0}}
   @media(max-width:600px){.top-holly{transform:scale(.78);transform-origin:top left}.top-holly-right{transform:scaleX(-1) scale(.78);transform-origin:top right}.hanging-star-left{left:10%}.hanging-star-right{right:10%}.farewell{justify-content:flex-start;padding-top:clamp(28px,7vh,58px)}.farewell .bouquet{width:min(58vw,220px);margin-bottom:8px}.farewell-copy{width:min(94vw,560px)}}
 </style>
 </head>
 <body>
-<audio id="backgroundMusic" src="christmas-background.mp3" preload="auto" autoplay loop></audio>
+<audio id="backgroundMusic" src="christmas-background.mp3" preload="auto" autoplay loop playsinline></audio>
 <main class="page">
 <div class="wire" aria-hidden="true"></div>
 <div class="top-holly top-holly-left" aria-hidden="true"><i></i><i></i><b></b><b></b></div>
@@ -647,7 +649,7 @@ button{font:inherit}
     farewellCloseButton=$('farewellCloseButton'),
     backgroundMusic=$('backgroundMusic'),songSubtitle=$('songSubtitle'),
     reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
-  let state='closed',soundOn=true,audio,noCount=0;
+  let state='closed',soundOn=true,audio,noCount=0,musicPlayAttempt=null;
   let holdTimer;
   const wait=ms=>new Promise(resolve=>setTimeout(resolve,reducedMotion.matches?20:ms));
   function ctx(){
@@ -680,12 +682,31 @@ button{font:inherit}
     });
     return animation.finished.catch(()=>{});
   }
-  function startMusic(){
+  function startMusic(fromGesture=false){
     backgroundMusic.volume=.32;
     backgroundMusic.muted=false;
-    backgroundMusic.play().catch(error=>console.error('Unable to play background music:',error));
-    backgroundMusic.removeEventListener('timeupdate',syncSubtitle);
-    backgroundMusic.addEventListener('timeupdate',syncSubtitle);
+    if(!backgroundMusic.paused||(musicPlayAttempt&&!fromGesture))return;
+    try{
+      const attempt=backgroundMusic.play();
+      if(attempt&&typeof attempt.then==='function'){
+        musicPlayAttempt=attempt;
+        attempt.then(()=>{
+          if(musicPlayAttempt===attempt)musicPlayAttempt=null;
+        }).catch(error=>{
+          if(musicPlayAttempt===attempt)musicPlayAttempt=null;
+          if(error.name!=='NotAllowedError')console.error('Unable to play background music:',error);
+        });
+      }
+    }catch(error){
+      console.error('Unable to play background music:',error);
+    }
+  }
+  function onMusicGesture(){startMusic(true)}
+  function stopMusicRetry(){
+    document.removeEventListener('pointerdown',onMusicGesture,true);
+    document.removeEventListener('touchstart',onMusicGesture,true);
+    document.removeEventListener('keydown',onMusicGesture,true);
+    document.removeEventListener('click',onMusicGesture,true);
   }
   function syncSubtitle(){
     const t=backgroundMusic.currentTime;
@@ -790,6 +811,12 @@ button{font:inherit}
     openButton.disabled=false;envelope.removeAttribute('aria-disabled');
     state='closed';openLetter();
   }
+  backgroundMusic.addEventListener('timeupdate',syncSubtitle);
+  backgroundMusic.addEventListener('playing',stopMusicRetry,{once:true});
+  document.addEventListener('pointerdown',onMusicGesture,true);
+  document.addEventListener('touchstart',onMusicGesture,true);
+  document.addEventListener('keydown',onMusicGesture,true);
+  document.addEventListener('click',onMusicGesture,true);
   startMusic();
   openButton.addEventListener('click',chooseYes);
   noButton.addEventListener('click',handleNo);
